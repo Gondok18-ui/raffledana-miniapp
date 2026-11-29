@@ -10,7 +10,7 @@
   body {
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
     background: #0d1016; color: #f2f2f2; min-height: 100vh;
-    padding: 16px 14px 28px;
+    padding: 16px 14px 92px;
   }
   .wrap { max-width: 480px; margin: 0 auto; }
   header { text-align: center; padding: 10px 0 4px; }
@@ -28,6 +28,15 @@
     background: #161b24; border: 1px solid #262d3a; border-radius: 16px;
     padding: 16px; margin-bottom: 14px;
   }
+  .prize { text-align: center; }
+  .prize .amt { font-size: 26px; font-weight: 800; color: #d4af37; margin-top: 4px; overflow-wrap: anywhere; }
+  .statgrid { display: flex; gap: 10px; margin-bottom: 14px; }
+  .stat {
+    flex: 1; background: #161b24; border: 1px solid #262d3a; border-radius: 14px;
+    padding: 12px 8px; text-align: center;
+  }
+  .stat .n { font-size: 22px; font-weight: 800; }
+  .stat .l { font-size: 12px; color: #9aa3af; margin-top: 2px; }
   .ticket-num { font-size: 44px; font-weight: 800; text-align: center; line-height: 1; }
   .ticket-num .gold { color: #d4af37; }
   .ticket-label { text-align: center; color: #9aa3af; font-size: 13px; margin-top: 6px; }
@@ -54,9 +63,30 @@
   }
   .btn.solid { background: linear-gradient(180deg, #e3c565, #c39a2e); color: #191204; border: 0; }
   .btnrow { display: flex; gap: 6px; flex: none; }
+  .quizq { font-size: 15px; font-weight: 700; line-height: 1.5; margin-bottom: 12px; }
+  .optbtn {
+    display: block; width: 100%; text-align: left; margin-top: 8px;
+    background: #0d1016; border: 1px solid #2c3542; color: #f2f2f2;
+    border-radius: 12px; padding: 12px 14px; font-size: 14px; cursor: pointer;
+  }
+  .optbtn:active { border-color: #d4af37; }
+  .winner { padding: 6px 0; border-top: 1px solid #232a36; font-size: 14px; }
+  .winner:first-of-type { border-top: 0; }
   .foot { text-align: center; color: #69707c; font-size: 12px; margin-top: 8px; line-height: 1.6; }
   .placeholder { text-align: center; padding: 60px 20px; color: #9aa3af; line-height: 1.7; }
   .placeholder .logo { font-size: 52px; }
+  .tabbar {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 10;
+    background: rgba(13,16,22,.97); border-top: 1px solid #262d3a;
+    display: flex; padding: 8px 10px calc(8px + env(safe-area-inset-bottom));
+  }
+  .tabbtn {
+    flex: 1; background: transparent; border: 0; color: #9aa3af; cursor: pointer;
+    font-size: 12px; font-weight: 700; padding: 7px 0 5px; border-radius: 10px;
+  }
+  .tabbtn .ti { display: block; font-size: 20px; margin-bottom: 2px; }
+  .tabbtn.active { color: #d4af37; background: #161b24; }
+  .hidden { display: none; }
 </style>
 </head>
 <body>
@@ -114,15 +144,19 @@
   header.appendChild(el("div", "logo", "🎡"));
   var h1 = el("h1");
   h1.appendChild(document.createTextNode("Raffle"));
-  var gold = el("span", "gold", "Dana");
-  h1.appendChild(gold);
+  h1.appendChild(el("span", "gold", "Dana"));
   header.appendChild(h1);
   var tu = (tg && tg.initDataUnsafe && tg.initDataUnsafe.user) || null;
   var uname = tu ? (tu.first_name + (tu.username ? " • @" + tu.username : "")) : (d.n || "");
   if (uname) header.appendChild(el("div", "user", uname));
   app.appendChild(header);
 
-  // Phase banner
+  // Tab containers
+  var tabUtama = el("div"), tabTugas = el("div"), tabUndang = el("div");
+  tabTugas.className = "hidden"; tabUndang.className = "hidden";
+  app.appendChild(tabUtama); app.appendChild(tabTugas); app.appendChild(tabUndang);
+
+  // ============ TAB UTAMA ============
   var banner = el("div", "banner");
   if (d.open) {
     banner.className += " open";
@@ -133,9 +167,25 @@
   } else {
     banner.textContent = "⏳ Giveaway belum dimulai — kumpulkan tiketmu dulu";
   }
-  app.appendChild(banner);
+  tabUtama.appendChild(banner);
 
-  // Ticket card
+  if (d.prize) {
+    var pz = el("div", "card prize");
+    pz.appendChild(el("h2", "", "🎁 HADIAH GIVEAWAY"));
+    pz.appendChild(el("div", "amt", d.prize));
+    tabUtama.appendChild(pz);
+  }
+
+  var grid = el("div", "statgrid");
+  var s1 = el("div", "stat");
+  s1.appendChild(el("div", "n", String(d.pc)));
+  s1.appendChild(el("div", "l", "👥 total peserta"));
+  var s2 = el("div", "stat");
+  s2.appendChild(el("div", "n", d.j ? "✅" : "—"));
+  s2.appendChild(el("div", "l", d.j ? "kamu terdaftar" : "kamu belum terdaftar"));
+  grid.appendChild(s1); grid.appendChild(s2);
+  tabUtama.appendChild(grid);
+
   var card = el("div", "card");
   var tn = el("div", "ticket-num");
   tn.appendChild(el("span", "gold", "🎟️ " + d.t));
@@ -147,9 +197,8 @@
   bar.appendChild(fill);
   card.appendChild(bar);
   card.appendChild(el("div", "bar-note", "Maksimal " + d.cap + " tiket dihitung di roda undian"));
-  app.appendChild(card);
+  tabUtama.appendChild(card);
 
-  // Join CTA
   var cta = el("button", "cta");
   if (d.j) {
     cta.disabled = true; cta.textContent = "✅ Kamu sudah terdaftar";
@@ -163,12 +212,36 @@
     cta.textContent = "🎉 Ikut Giveaway";
     cta.addEventListener("click", function () { send({ a: "join" }); });
   }
-  app.appendChild(cta);
+  tabUtama.appendChild(cta);
 
-  // Tasks
+  if (d.win && d.win.length) {
+    var wc = el("div", "card");
+    wc.appendChild(el("h2", "", "🏆 PEMENANG PUTARAN TERAKHIR"));
+    d.win.forEach(function (w, i) {
+      wc.appendChild(el("div", "winner", (i + 1) + ". " + w));
+    });
+    tabUtama.appendChild(wc);
+  }
+
+  if (d.refl) {
+    var mini = el("div", "card");
+    mini.appendChild(el("h2", "", "👥 UNDANG TEMAN"));
+    mini.appendChild(el("div", "", "Kamu sudah mengundang " + (d.refc || 0) + " teman valid dan dapat " + (d.reft || 0) + " tiket dari referral. Buka tab Undang Teman untuk membagikan linkmu."));
+    mini.style.fontSize = "13px";
+    tabUtama.appendChild(mini);
+  }
+
+  var foot = el("div", "foot");
+  var when = d.ts ? new Date(d.ts * 1000) : null;
+  foot.textContent = "Setelah menekan tombol aksi, aplikasi menutup dan hasilnya muncul di chat bot." +
+    (when ? "\nData per " + when.toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" }) + " WIB." : "");
+  foot.style.whiteSpace = "pre-line";
+  tabUtama.appendChild(foot);
+
+  // ============ TAB TUGAS ============
   var tcard = el("div", "card");
   tcard.appendChild(el("h2", "", "🎯 TUGAS & TIKET"));
-  var anyTask = false;
+  tabTugas.appendChild(tcard);
 
   function taskRow(icon, title, sub) {
     var row = el("div", "task");
@@ -178,11 +251,9 @@
     tx.appendChild(el("span", "", sub));
     row.appendChild(tx);
     tcard.appendChild(row);
-    anyTask = true;
     return row;
   }
 
-  // Check-in (daily)
   (function () {
     var row = taskRow("📅", "Check-in harian", "+1 tiket • 1x sehari");
     if (d.ci) row.appendChild(el("div", "done", "✅ Selesai"));
@@ -193,18 +264,39 @@
     }
   })();
 
-  // Quiz (daily) — the quiz itself continues in the bot chat
   (function () {
-    var row = taskRow("🧠", "Kuis harian", "+1 tiket • 1x sehari • lanjut di chat bot");
-    if (d.qz) row.appendChild(el("div", "done", "✅ Selesai"));
-    else {
+    var row = taskRow("🧠", "Kuis harian", "+1 tiket • 1x sehari");
+    if (d.qz) { row.appendChild(el("div", "done", "✅ Selesai")); return; }
+    if (!d.qzq) {
       var b = el("button", "btn solid", "Mulai Kuis");
       b.addEventListener("click", function () { send({ a: "quiz" }); });
       row.appendChild(b);
+      return;
     }
+    var bq = el("button", "btn solid", "Jawab Kuis");
+    bq.addEventListener("click", function () {
+      quizCard.classList.toggle("hidden");
+    });
+    row.appendChild(bq);
   })();
 
-  // One-time join missions (hidden once done, same as the chat menu)
+  var quizCard = null;
+  if (!d.qz && d.qzq) {
+    quizCard = el("div", "card hidden");
+    quizCard.appendChild(el("h2", "", "🧠 KUIS HARIAN"));
+    quizCard.appendChild(el("div", "quizq", d.qzq.q));
+    d.qzq.o.forEach(function (opt, pos) {
+      var ob = el("button", "optbtn", opt);
+      ob.addEventListener("click", function () {
+        send({ a: "quiz_answer", i: d.qzq.m[pos] });
+      });
+      quizCard.appendChild(ob);
+    });
+    var qn = el("div", "foot", "Jawaban benar: +1 tiket. Salah: kuis hari ini hangus.");
+    quizCard.appendChild(qn);
+    tabTugas.appendChild(quizCard);
+  }
+
   function joinMission(icon, label, kind, target, reward) {
     var row = taskRow(icon, label + " @" + target, "+" + reward + " tiket • sekali saja");
     var btns = el("div", "btnrow");
@@ -222,10 +314,7 @@
     if (!d.jg[t]) joinMission("💬", "Bergabung ke grup diskusi", "group", t, 1);
   });
 
-  if (!anyTask) tcard.appendChild(el("div", "", "Tidak ada tugas."));
-  app.appendChild(tcard);
-
-  // Referral card (only when the snapshot carries a referral link)
+  // ============ TAB UNDANG ============
   if (d.refl) {
     var rcard = el("div", "card");
     rcard.appendChild(el("h2", "", "👥 UNDANG TEMAN"));
@@ -254,15 +343,36 @@
     });
     rrow.appendChild(copy); rrow.appendChild(share);
     rcard.appendChild(rrow);
-    app.appendChild(rcard);
+    tabUndang.appendChild(rcard);
+  } else {
+    var nr = el("div", "card");
+    nr.appendChild(el("div", "", "Menu Undang Teman belum tersedia di salinan data ini. Kirim /start di chat bot untuk menyegarkannya."));
+    tabUndang.appendChild(nr);
   }
 
-  var foot = el("div", "foot");
-  var when = d.ts ? new Date(d.ts * 1000) : null;
-  foot.textContent = "Setelah menekan tombol aksi, aplikasi menutup dan hasilnya muncul di chat bot." +
-    (when ? "\nData per " + when.toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" }) + " WIB." : "");
-  foot.style.whiteSpace = "pre-line";
-  app.appendChild(foot);
+  // ============ TAB BAR ============
+  var bar2 = el("div", "tabbar");
+  var tabs = [
+    { id: "utama", icon: "🏠", label: "Utama", node: tabUtama },
+    { id: "tugas", icon: "🎯", label: "Tugas", node: tabTugas },
+    { id: "undang", icon: "👥", label: "Undang Teman", node: tabUndang }
+  ];
+  var btns = {};
+  tabs.forEach(function (t) {
+    var b = el("button", "tabbtn" + (t.id === "utama" ? " active" : ""));
+    b.appendChild(el("span", "ti", t.icon));
+    b.appendChild(document.createTextNode(t.label));
+    b.addEventListener("click", function () {
+      tabs.forEach(function (x) {
+        x.node.classList.toggle("hidden", x.id !== t.id);
+        btns[x.id].classList.toggle("active", x.id === t.id);
+      });
+      window.scrollTo(0, 0);
+    });
+    btns[t.id] = b;
+    bar2.appendChild(b);
+  });
+  document.body.appendChild(bar2);
 })();
 </script>
 </body>
