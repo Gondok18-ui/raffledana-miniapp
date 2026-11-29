@@ -225,6 +225,38 @@
   if (!anyTask) tcard.appendChild(el("div", "", "Tidak ada tugas."));
   app.appendChild(tcard);
 
+  // Referral card (only when the snapshot carries a referral link)
+  if (d.refl) {
+    var rcard = el("div", "card");
+    rcard.appendChild(el("h2", "", "👥 UNDANG TEMAN"));
+    var rtext = el("div", "", "Ajak temanmu bergabung lewat link di bawah ini. Setiap teman yang lolos verifikasi memberimu +2 tiket — 10 teman = 20 tiket, langsung maksimal!");
+    rtext.style.fontSize = "13px"; rtext.style.color = "#c8cfd8"; rtext.style.lineHeight = "1.55";
+    rcard.appendChild(rtext);
+    var stats = el("div", "ticket-label", "👥 " + (d.refc || 0) + " referral valid • 🎟️ " + (d.reft || 0) + " tiket dari referral");
+    stats.style.margin = "12px 0 4px";
+    rcard.appendChild(stats);
+    var linkBox = el("div", "", d.refl);
+    linkBox.style.cssText = "background:#0d1016;border:1px solid #262d3a;border-radius:10px;padding:10px;font-size:12px;color:#e3c565;overflow-wrap:anywhere;margin:10px 0;";
+    rcard.appendChild(linkBox);
+    var rrow = el("div", "btnrow");
+    var copy = el("button", "btn", "📋 Salin Link");
+    copy.style.flex = "1"; copy.style.padding = "11px";
+    copy.addEventListener("click", function () {
+      function done() { copy.textContent = "✅ Tersalin"; setTimeout(function () { copy.textContent = "📋 Salin Link"; }, 1600); }
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(d.refl).then(done, done);
+      else done();
+    });
+    var shareText = "🎡 Ikut giveaway RaffleDana! Kumpulkan tiket dari tugas harian dan menangkan hadiahnya 🍀";
+    var share = el("button", "btn solid", "📤 Bagikan");
+    share.style.flex = "1"; share.style.padding = "11px";
+    share.addEventListener("click", function () {
+      openLink("https://t.me/share/url?url=" + encodeURIComponent(d.refl) + "&text=" + encodeURIComponent(shareText));
+    });
+    rrow.appendChild(copy); rrow.appendChild(share);
+    rcard.appendChild(rrow);
+    app.appendChild(rcard);
+  }
+
   var foot = el("div", "foot");
   var when = d.ts ? new Date(d.ts * 1000) : null;
   foot.textContent = "Setelah menekan tombol aksi, aplikasi menutup dan hasilnya muncul di chat bot." +
