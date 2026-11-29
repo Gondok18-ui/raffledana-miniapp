@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>RaffleDana — Mini App</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: #0d1016; color: #f2f2f2; min-height: 100vh;
+    padding: 16px 14px 28px;
+  }
+  .wrap { max-width: 480px; margin: 0 auto; }
+  header { text-align: center; padding: 10px 0 4px; }
+  .logo { font-size: 40px; line-height: 1; }
+  h1 { font-size: 24px; letter-spacing: .5px; margin-top: 6px; }
+  h1 .gold { color: #d4af37; }
+  .user { color: #9aa3af; font-size: 13px; margin-top: 4px; }
+  .banner {
+    margin: 14px 0; padding: 10px 12px; border-radius: 12px; text-align: center;
+    font-size: 14px; font-weight: 600; border: 1px solid #262d3a; background: #161b24;
+  }
+  .banner.open { border-color: #2e7d46; color: #7be495; }
+  .banner.closed { border-color: #8a6d1f; color: #e8c85a; }
+  .card {
+    background: #161b24; border: 1px solid #262d3a; border-radius: 16px;
+    padding: 16px; margin-bottom: 14px;
+  }
+  .ticket-num { font-size: 44px; font-weight: 800; text-align: center; line-height: 1; }
+  .ticket-num .gold { color: #d4af37; }
+  .ticket-label { text-align: center; color: #9aa3af; font-size: 13px; margin-top: 6px; }
+  .bar { height: 10px; background: #0d1016; border-radius: 6px; margin-top: 12px; overflow: hidden; border: 1px solid #262d3a; }
+  .bar > div { height: 100%; background: linear-gradient(90deg, #b8912a, #d4af37); width: 0%; transition: width .4s; }
+  .bar-note { text-align: center; color: #9aa3af; font-size: 12px; margin-top: 6px; }
+  .cta {
+    display: block; width: 100%; border: 0; border-radius: 14px; padding: 15px;
+    font-size: 17px; font-weight: 800; cursor: pointer; margin: 4px 0 14px;
+    background: linear-gradient(180deg, #e3c565, #c39a2e); color: #191204;
+  }
+  .cta:disabled { background: #232a36; color: #8b94a1; cursor: default; }
+  h2 { font-size: 15px; color: #d4af37; letter-spacing: .4px; margin: 2px 0 10px; }
+  .task { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-top: 1px solid #232a36; }
+  .task:first-of-type { border-top: 0; }
+  .task .ic { font-size: 20px; width: 28px; text-align: center; flex: none; }
+  .task .tx { flex: 1; min-width: 0; }
+  .task .tx b { font-size: 14px; display: block; overflow-wrap: anywhere; }
+  .task .tx span { font-size: 12px; color: #9aa3af; }
+  .task .done { color: #7be495; font-size: 13px; font-weight: 700; flex: none; }
+  .btn {
+    flex: none; border: 1px solid #c39a2e; background: transparent; color: #e3c565;
+    border-radius: 10px; padding: 8px 11px; font-size: 13px; font-weight: 700; cursor: pointer;
+  }
+  .btn.solid { background: linear-gradient(180deg, #e3c565, #c39a2e); color: #191204; border: 0; }
+  .btnrow { display: flex; gap: 6px; flex: none; }
+  .foot { text-align: center; color: #69707c; font-size: 12px; margin-top: 8px; line-height: 1.6; }
+  .placeholder { text-align: center; padding: 60px 20px; color: #9aa3af; line-height: 1.7; }
+  .placeholder .logo { font-size: 52px; }
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+<script>
+(function () {
+  var tg = (window.Telegram && window.Telegram.WebApp) || null;
+  if (tg) { try { tg.ready(); tg.expand(); } catch (e) {} }
+
+  function b64urlDecode(s) {
+    s = s.replace(/-/g, "+").replace(/\//g, "_").replace(/_/g, "/");
+    while (s.length % 4) s += "=";
+    var bin = atob(s);
+    var bytes = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return new TextDecoder("utf-8").decode(bytes);
+  }
+
+  function snapshot() {
+    var m = /[#&]d=([A-Za-z0-9\-_]+)/.exec(location.hash || "");
+    if (!m) return null;
+    try { return JSON.parse(b64urlDecode(m[1])); } catch (e) { return null; }
+  }
+
+  function el(tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text !== undefined) n.textContent = text;
+    return n;
+  }
+
+  function send(obj) {
+    if (tg && tg.sendData) { tg.sendData(JSON.stringify(obj)); }
+  }
+
+  function openLink(url) {
+    if (tg && tg.openTelegramLink) tg.openTelegramLink(url);
+    else window.open(url, "_blank");
+  }
+
+  var app = document.getElementById("app");
+  var d = snapshot();
+
+  if (!d) {
+    var ph = el("div", "placeholder");
+    ph.appendChild(el("div", "logo", "🎡"));
+    ph.appendChild(el("div", "", "Halaman ini adalah Mini App RaffleDana."));
+    ph.appendChild(el("div", "", "Buka dari bot Telegram @RaffleDanabot — ketuk tombol 🎡 Buka RaffleDana di bawah kolom chat."));
+    app.appendChild(ph);
+    return;
+  }
+
+  // Header
+  var header = el("header");
+  header.appendChild(el("div", "logo", "🎡"));
+  var h1 = el("h1");
+  h1.appendChild(document.createTextNode("Raffle"));
+  var gold = el("span", "gold", "Dana");
+  h1.appendChild(gold);
+  header.appendChild(h1);
+  var tu = (tg && tg.initDataUnsafe && tg.initDataUnsafe.user) || null;
+  var uname = tu ? (tu.first_name + (tu.username ? " • @" + tu.username : "")) : (d.n || "");
+  if (uname) header.appendChild(el("div", "user", uname));
+  app.appendChild(header);
+
+  // Phase banner
+  var banner = el("div", "banner");
+  if (d.open) {
+    banner.className += " open";
+    banner.textContent = "🟢 Pendaftaran DIBUKA — " + d.pc + " peserta terdaftar";
+  } else if (d.phase === "closed") {
+    banner.className += " closed";
+    banner.textContent = "🔒 Pendaftaran ditutup — undian sedang berlangsung";
+  } else {
+    banner.textContent = "⏳ Giveaway belum dimulai — kumpulkan tiketmu dulu";
+  }
+  app.appendChild(banner);
+
+  // Ticket card
+  var card = el("div", "card");
+  var tn = el("div", "ticket-num");
+  tn.appendChild(el("span", "gold", "🎟️ " + d.t));
+  card.appendChild(tn);
+  card.appendChild(el("div", "ticket-label", "tiket kamu saat ini"));
+  var bar = el("div", "bar");
+  var fill = el("div");
+  fill.style.width = Math.min(100, (d.t / d.cap) * 100) + "%";
+  bar.appendChild(fill);
+  card.appendChild(bar);
+  card.appendChild(el("div", "bar-note", "Maksimal " + d.cap + " tiket dihitung di roda undian"));
+  app.appendChild(card);
+
+  // Join CTA
+  var cta = el("button", "cta");
+  if (d.j) {
+    cta.disabled = true; cta.textContent = "✅ Kamu sudah terdaftar";
+  } else if (d.phase === "closed") {
+    cta.disabled = true; cta.textContent = "🔒 Pendaftaran sudah ditutup";
+  } else if (!d.open) {
+    cta.disabled = true; cta.textContent = "⏳ Giveaway belum dimulai";
+  } else if (d.t < 1) {
+    cta.disabled = true; cta.textContent = "🎟️ Tiketmu masih 0 — kerjakan tugas dulu";
+  } else {
+    cta.textContent = "🎉 Ikut Giveaway";
+    cta.addEventListener("click", function () { send({ a: "join" }); });
+  }
+  app.appendChild(cta);
+
+  // Tasks
+  var tcard = el("div", "card");
+  tcard.appendChild(el("h2", "", "🎯 TUGAS & TIKET"));
+  var anyTask = false;
+
+  function taskRow(icon, title, sub) {
+    var row = el("div", "task");
+    row.appendChild(el("div", "ic", icon));
+    var tx = el("div", "tx");
+    tx.appendChild(el("b", "", title));
+    tx.appendChild(el("span", "", sub));
+    row.appendChild(tx);
+    tcard.appendChild(row);
+    anyTask = true;
+    return row;
+  }
+
+  // Check-in (daily)
+  (function () {
+    var row = taskRow("📅", "Check-in harian", "+1 tiket • 1x sehari");
+    if (d.ci) row.appendChild(el("div", "done", "✅ Selesai"));
+    else {
+      var b = el("button", "btn solid", "Check-in");
+      b.addEventListener("click", function () { send({ a: "checkin" }); });
+      row.appendChild(b);
+    }
+  })();
+
+  // Quiz (daily) — the quiz itself continues in the bot chat
+  (function () {
+    var row = taskRow("🧠", "Kuis harian", "+1 tiket • 1x sehari • lanjut di chat bot");
+    if (d.qz) row.appendChild(el("div", "done", "✅ Selesai"));
+    else {
+      var b = el("button", "btn solid", "Mulai Kuis");
+      b.addEventListener("click", function () { send({ a: "quiz" }); });
+      row.appendChild(b);
+    }
+  })();
+
+  // One-time join missions (hidden once done, same as the chat menu)
+  function joinMission(icon, label, kind, target, reward) {
+    var row = taskRow(icon, label + " @" + target, "+" + reward + " tiket • sekali saja");
+    var btns = el("div", "btnrow");
+    var open = el("button", "btn", "Buka");
+    open.addEventListener("click", function () { openLink("https://t.me/" + target); });
+    var cek = el("button", "btn solid", "✅ Cek");
+    cek.addEventListener("click", function () { send({ a: "cek", k: kind, t: target }); });
+    btns.appendChild(open); btns.appendChild(cek);
+    row.appendChild(btns);
+  }
+  Object.keys(d.jc || {}).forEach(function (t) {
+    if (!d.jc[t]) joinMission("📢", "Bergabung ke channel", "channel", t, 2);
+  });
+  Object.keys(d.jg || {}).forEach(function (t) {
+    if (!d.jg[t]) joinMission("💬", "Bergabung ke grup diskusi", "group", t, 1);
+  });
+
+  if (!anyTask) tcard.appendChild(el("div", "", "Tidak ada tugas."));
+  app.appendChild(tcard);
+
+  var foot = el("div", "foot");
+  var when = d.ts ? new Date(d.ts * 1000) : null;
+  foot.textContent = "Setelah menekan tombol aksi, aplikasi menutup dan hasilnya muncul di chat bot." +
+    (when ? "\nData per " + when.toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" }) + " WIB." : "");
+  foot.style.whiteSpace = "pre-line";
+  app.appendChild(foot);
+})();
+</script>
+</body>
+</html>
