@@ -151,12 +151,17 @@
 
   // Unified action entry point: API mode (app stays open) or legacy sendData.
   function act(obj, btn) {
-    if (!apiMode) { send(obj); return; }
+    if (!apiMode) {
+      obj.dbg = "legacy:" + (API_BASE ? "" : "noapi,") + (tg ? "" : "notg,") +
+                ((tg && tg.initData) ? "" : "noinit");
+      send(obj); return;
+    }
     var oldText = btn ? btn.textContent : "";
     if (btn) { btn.disabled = true; btn.textContent = "⏳ Memproses…"; }
-    function fallback() {
+    function fallback(why) {
       // Bridge unreachable or too slow: use the legacy path (app closes).
       if (btn) { btn.disabled = false; btn.textContent = oldText; }
+      obj.dbg = why || "unknown";
       send(obj);
     }
     fetch(API_BASE + "/act", {
@@ -164,7 +169,7 @@
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ initData: tg.initData, action: obj })
     }).then(function (r) { return r.json(); }).then(function (res) {
-      if (!res || !res.ok || !res.id) { fallback(); return; }
+      if (!res || !res.ok || !res.id) { fallback("actfail:" + ((res && res.error) || (res && res.status) || "nores")); return; }
       var tries = 0;
       (function poll() {
         tries++;
@@ -178,17 +183,17 @@
             if (out.snap) render(out.snap);
             if (out.reply) toast(out.reply);
           } else if (out && out.status === "gone") {
-            fallback();
+            fallback("pollgone");
           } else if (tries > 25) {
-            fallback();
+            fallback("polltimeout");
           } else {
             setTimeout(poll, 1200);
           }
         }).catch(function () {
-          if (tries > 25) fallback(); else setTimeout(poll, 1500);
+          if (tries > 25) fallback("pollexc"); else setTimeout(poll, 1500);
         });
       })();
-    }).catch(fallback);
+    }).catch(function () { fallback("actexc"); });
   }
 
   var app = document.getElementById("app");
