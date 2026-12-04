@@ -159,8 +159,16 @@
     var oldText = btn ? btn.textContent : "";
     if (btn) { btn.disabled = true; btn.textContent = "⏳ Memproses…"; }
     function fallback(why) {
-      // Bridge unreachable or too slow: use the legacy path (app closes).
       if (btn) { btn.disabled = false; btn.textContent = oldText; }
+      if (apiMode) {
+        // Launched via inline button: sendData is a no-op here, so report
+        // in-app instead of silently doing nothing.
+        var msg = "\u26A0\uFE0F Koneksi ke server sedang lambat \u2014 aksimu belum diproses. Coba lagi sebentar ya.";
+        if (tg && tg.showAlert) { try { tg.showAlert(msg); return; } catch (e) {} }
+        toast(msg);
+        return;
+      }
+      // Legacy launch (keyboard button): sendData is the only channel.
       obj.dbg = why || "unknown";
       send(obj);
     }
@@ -181,16 +189,18 @@
           if (out && out.status === "done") {
             if (btn) { btn.disabled = false; btn.textContent = oldText; }
             if (out.snap) render(out.snap);
-            if (out.reply) toast(out.reply);
+            var msg2 = out.reply || "\u2705 Selesai.";
+            if (tg && tg.showAlert) { try { tg.showAlert(msg2); } catch (e) { toast(msg2); } }
+            else toast(msg2);
           } else if (out && out.status === "gone") {
             fallback("pollgone");
-          } else if (tries > 25) {
+          } else if (tries > 60) {
             fallback("polltimeout");
           } else {
             setTimeout(poll, 1200);
           }
         }).catch(function () {
-          if (tries > 25) fallback("pollexc"); else setTimeout(poll, 1500);
+          if (tries > 60) fallback("pollexc"); else setTimeout(poll, 1500);
         });
       })();
     }).catch(function () { fallback("actexc"); });
